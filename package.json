@@ -1,0 +1,12 @@
+{
+  "name": "open-video-toolkit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline video chapter and SRT timeline remapping after cuts",
+  "exports": "./src/timeline.mjs",
+  "bin": {"ovt": "./src/cli.mjs"},
+  "scripts": {"build": "node scripts/build.mjs", "test": "node --test", "check": "npm run build && npm test"},
+  "engines": {"node": ">=20"},
+  "license": "MIT"
+}
