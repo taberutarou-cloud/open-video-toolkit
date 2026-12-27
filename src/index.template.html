@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Open Video Toolkit</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1620;--surface:#17232f;--line:#344556;--ink:#edf3f8;--muted:#b0bec9;--mint:#8ae9c9;--warning:#ffbc9e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1400px;margin:auto;padding:32px 24px 40px}header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}h1{font-size:clamp(25px,4vw,37px);margin:0;font-weight:750;letter-spacing:-.025em}h2{font-size:17px;margin:0 0 12px;font-weight:650}p{margin:5px 0;color:var(--muted)}button,select,input,textarea{font:inherit;color:inherit;background:#101a24;border:1px solid var(--line);border-radius:8px}button,select{padding:9px 14px}button{cursor:pointer;font-weight:650}button:hover:not(:disabled){border-color:var(--mint)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--mint);color:#122b29;border-color:var(--mint)}nav{display:flex;gap:8px;flex-wrap:wrap;margin:25px 0 16px}.mode[aria-pressed="true"]{color:var(--mint);border-color:var(--mint);background:#17362f}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.78fr) minmax(0,1fr);gap:14px}section{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}textarea,input:not([type=file]){width:100%;padding:12px;font:14px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}textarea{height:330px;resize:vertical;display:block}#cuts{height:210px}#output{color:var(--mint)}label{display:block;color:var(--muted);margin:10px 0 7px;font-size:13px}input[type=file]{width:100%;padding:6px;font-size:12px}#bar{height:16px;border-radius:5px;overflow:hidden;background:#35465a;position:relative;margin:16px 0 8px}#bar span{position:absolute;height:100%;background:#e49c79}#summary{color:var(--muted);font-size:13px;white-space:pre-line}#notice{white-space:pre-wrap;color:var(--warning);margin:12px 0;overflow-wrap:anywhere}#status{color:var(--mint);margin:8px 0}footer{font-size:13px;color:var(--muted);margin-top:25px}details{margin-top:20px;color:var(--muted)}summary{cursor:pointer}small{color:var(--muted);display:block;margin-top:7px}.output-actions{margin-top:12px}@media(max-width:900px){main{padding:22px 14px}.workspace{grid-template-columns:1fr}textarea,#cuts{height:190px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>Open Video Toolkit</h1><p data-i="subtitle"></p></div><label><span data-i="language"></span> <select id="lang"><option value="en">English</option><option value="ja">日本語</option></select></label></header>
+<nav aria-label="Mode"><button class="mode" id="chapterMode" aria-pressed="true" data-i="chapterMode"></button><button class="mode" id="srtMode" aria-pressed="false" data-i="srtMode"></button><div class="actions"><button id="sample" data-i="sample"></button><button id="clear" data-i="clear"></button></div></nav>
+<div class="workspace">
+<section><h2 id="inputTitle"></h2><label for="source" id="inputLabel"></label><textarea id="source" spellcheck="false"></textarea><label for="file" data-i="file"></label><input id="file" type="file" accept=".txt,.srt,text/plain,application/x-subrip"></section>
+<section><h2 data-i="cutsTitle"></h2><label for="cuts" data-i="cutsLabel"></label><textarea id="cuts" spellcheck="false" placeholder="00:30 - 00:45&#10;02:00 - 02:30"></textarea><label for="duration" data-i="duration"></label><input id="duration" placeholder="05:00"><div id="bar" aria-hidden="true"></div><div id="summary"></div></section>
+<section><h2 data-i="result"></h2><label for="output" data-i="outputLabel"></label><textarea id="output" readonly spellcheck="false"></textarea><div class="actions output-actions"><button id="copy" class="primary" data-i="copy" disabled></button><button id="save" data-i="save" disabled></button></div></section>
+</div>
+<div id="notice" role="alert"></div><div id="status" role="status"></div>
+<details><summary data-i="rulesTitle"></summary><p data-i="rules"></p></details>
+<footer data-i="footer"></footer>
+</main>
+<script>
+// -- CORE --
+</script>
+<script>
+const strings={
+en:{subtitle:"Recalculate chapter and subtitle times after removing video segments.",language:"Language",chapterMode:"Chapters",srtMode:"SRT subtitles",sample:"Load example",clear:"Clear",chapterInput:"Original chapters",chapterLabel:"One timestamp and title per line.",srtInput:"Original subtitles",srtLabel:"Paste a standard SRT file.",file:"Or open a local file",cutsTitle:"Removed intervals",cutsLabel:"Use original video times (start – end).",duration:"Original duration (optional)",result:"Edited timeline",outputLabel:"Updates automatically.",copy:"Copy",save:"Save file",rulesTitle:"Format and limitations",rules:"Use MM:SS or HH:MM:SS, with optional .mmm for cuts. A cut includes its start but excludes its end. Overlapping cuts are merged. Chapters inside cuts are dropped; SRT cues are clipped or dropped. Chapter output uses whole seconds. This tool does not modify media, support speed changes, or verify the frame accuracy of cut positions. Always check results against the edited video.",footer:"Offline • no uploads, tracking, or automatic saving • v0.1.0",deleted:"Removed",edited:"Edited duration",unknown:"Duration not provided",kept:"Kept",dropped:"Dropped",copied:"Copied.",manual:"Select the text and press Ctrl+C / Cmd+C.",clearConfirm:"Clear every input?",loadError:"Could not read this file.",few:"Fewer than three chapters remain.",start:"For YouTube, add a chapter at 00:00.",short:"Chapter shorter than 10 seconds:",duplicate:"Duplicate whole-second timestamp:",omitted:"Removed chapter:",error:"Input error:"},
+ja:{subtitle:"動画をカットした後のチャプターと字幕の時刻を再計算します。",language:"言語",chapterMode:"チャプター",srtMode:"SRT字幕",sample:"サンプルを試す",clear:"入力を消す",chapterInput:"編集前のチャプター",chapterLabel:"1行に時刻とタイトルを入力。",srtInput:"編集前の字幕",srtLabel:"標準形式のSRTを貼り付け。",file:"または端末内のファイルを開く",cutsTitle:"削除した区間",cutsLabel:"編集前の時刻で入力（開始 – 終了）。",duration:"編集前の長さ（任意）",result:"編集後の時刻",outputLabel:"入力すると自動で更新します。",copy:"コピー",save:"ファイル保存",rulesTitle:"入力ルールと注意点",rules:"時刻は 分:秒 または 時:分:秒。カットは小数秒（.mmm）にも対応します。開始を含み終了を含まない区間として扱い、重複区間は合算します。カット内のチャプターは除外し、SRT字幕は短縮または除外します。チャプターの出力は秒単位です。動画本体の変更や速度変更には対応せず、カット位置のフレーム精度も保証しません。実際の映像と照合してください。",footer:"オフライン・アップロードなし・追跡なし・自動保存なし　/　v0.1.0",deleted:"削除時間",edited:"編集後の長さ",unknown:"長さ未入力",kept:"出力",dropped:"除外",copied:"コピーしました。",manual:"テキストを選択し、Ctrl+C / Cmd+Cでコピーしてください。",clearConfirm:"すべての入力を消しますか？",loadError:"ファイルを読み込めませんでした。",few:"チャプターが3件未満です。",start:"YouTube用には00:00の見出しが必要です。",short:"10秒未満のチャプター：",duplicate:"同じ秒の時刻が重複：",omitted:"カット内の見出しを除外：",error:"入力エラー："}
+};
+const $=id=>document.getElementById(id);
+let mode="chapters", lang=navigator.language?.startsWith("ja")?"ja":"en";
+let drafts={chapters:"",srt:""};
+const tr=key=>strings[lang][key];
+function translate(){
+ document.documentElement.lang=lang;$("lang").value=lang;
+ document.querySelectorAll("[data-i]").forEach(el=>el.textContent=tr(el.dataset.i));
+ $("inputTitle").textContent=tr(mode==="chapters"?"chapterInput":"srtInput");
+ $("inputLabel").textContent=tr(mode==="chapters"?"chapterLabel":"srtLabel");
+ $("source").placeholder=mode==="chapters"?"00:00 Intro\n01:15 Main event":"1\n00:00:10,000 --> 00:00:12,500\nExample subtitle";
+}
+function run(){
+ $("output").value="";$("copy").disabled=$("save").disabled=true;
+ $("notice").textContent=$("status").textContent=$("summary").textContent="";
+ $("bar").replaceChildren();
+ try{
+  const duration=$("duration").value.trim()?parseTime($("duration").value):null;
+  const tl=createTimeline(parseCuts($("cuts").value),duration);
+  const text=$("source").value;
+  let result, output, lastItem;
+  if(mode==="chapters"){
+   const items=parseChapters(text);result=remapChapters(items,tl);output=formatChapters(result.items);lastItem=items.at(-1)?.time??0;
+  }else{
+   const cues=parseSrt(text);result=remapSrt(cues,tl);output=formatSrt(result.items);lastItem=cues.reduce((max,c)=>Math.max(max,c.end),0);
+  }
+  const max=duration??Math.max(1,lastItem??0,tl.cuts.at(-1)?.[1]??0);
+  for(const [a,b] of tl.cuts){const span=document.createElement("span");span.style.left=(a/max*100)+"%";span.style.width=((b-a)/max*100)+"%";span.title=formatTime(a,{precision:true})+" – "+formatTime(b,{precision:true});$("bar").append(span);}
+  $("summary").textContent=tr("deleted")+": "+formatTime(tl.removedDuration,{precision:true})+"\n"+(tl.editedDuration===null?tr("unknown"):tr("edited")+": "+formatTime(tl.editedDuration,{precision:true}));
+  $("output").value=output;$("copy").disabled=$("save").disabled=!output;
+  if(text.trim()){
+   const warnings=(result.warnings??[]).map(w=>tr(w.kind)+(w.title?" "+formatTime(w.time)+" "+w.title:""));
+   if(mode==="chapters") warnings.push(...result.dropped.map(c=>tr("omitted")+" "+formatTime(c.time)+" "+c.title));
+   $("notice").textContent=warnings.join("\n");
+   $("status").textContent=tr("kept")+": "+result.items.length+" / "+tr("dropped")+": "+result.dropped.length;
+  }
+ }catch(error){$("notice").textContent=tr("error")+" "+error.message;}
+}
+function switchMode(next){
+ drafts[mode]=$("source").value;mode=next;$("source").value=drafts[mode];$("file").value="";
+ $("chapterMode").setAttribute("aria-pressed",mode==="chapters");$("srtMode").setAttribute("aria-pressed",mode==="srt");translate();run();
+}
+$("chapterMode").onclick=()=>switchMode("chapters");$("srtMode").onclick=()=>switchMode("srt");
+$("lang").onchange=e=>{lang=e.target.value;translate();run()};
+for(const id of ["source","cuts","duration"]) $(id).oninput=run;
+$("sample").onclick=()=>{
+ $("cuts").value="00:30 - 00:45\n02:00 - 02:30";$("duration").value="05:00";
+ $("source").value=mode==="chapters"?(lang==="ja"?"00:00 はじまり\n01:15 到着\n02:10 休憩\n03:20 メインイベント\n04:45 終わり":"00:00 Opening\n01:15 Arrival\n02:10 Break\n03:20 Main event\n04:45 Ending"):(lang==="ja"?"1\n00:00:25,000 --> 00:00:35,000\nこんにちは。\n\n2\n00:02:05,000 --> 00:02:15,000\nここは削除されます。\n\n3\n00:02:20,000 --> 00:02:35,500\nカットの境界をまたぎます。":"1\n00:00:25,000 --> 00:00:35,000\nWelcome to the timeline.\n\n2\n00:02:05,000 --> 00:02:15,000\nThis part will be removed.\n\n3\n00:02:20,000 --> 00:02:35,500\nThis cue crosses a cut boundary.");run();
+};
+$("clear").onclick=()=>{if(confirm(tr("clearConfirm"))){for(const id of ["source","cuts","duration","file"]) $(id).value="";drafts={chapters:"",srt:""};run();}};
+$("file").onchange=async e=>{const file=e.target.files[0],requestedMode=mode;if(!file)return;try{const content=await file.text();if(requestedMode===mode){$("source").value=content;run();}}catch{$("notice").textContent=tr("loadError")}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("output").value);$("status").textContent=tr("copied");}catch{$("output").select();$("status").textContent=tr("manual")}};
+$("save").onclick=()=>{const a=document.createElement("a"),url=URL.createObjectURL(new Blob([$("output").value],{type:"text/plain;charset=utf-8"}));a.href=url;a.download=mode==="chapters"?"chapters-edited.txt":"subtitles-edited.srt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+translate();run();
+</script>
+</body></html>
