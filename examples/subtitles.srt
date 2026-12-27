@@ -1,0 +1,11 @@
+1
+00:00:25,000 --> 00:00:35,000
+Welcome to the timeline.
+
+2
+00:02:05,000 --> 00:02:15,000
+This part will be removed.
+
+3
+00:02:20,000 --> 00:02:35,500
+This cue crosses a cut boundary.
