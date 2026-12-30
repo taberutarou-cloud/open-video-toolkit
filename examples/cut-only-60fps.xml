@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="5">
+  <sequence id="demo">
+    <name>Fictional cut-only demonstration</name>
+    <duration>15300</duration>
+    <rate><timebase>60</timebase><ntsc>FALSE</ntsc></rate>
+    <media><video><track>
+      <clipitem id="clip-1">
+        <rate><timebase>60</timebase><ntsc>FALSE</ntsc></rate>
+        <start>0</start><end>1800</end><in>0</in><out>1800</out>
+        <file id="demo-media">
+          <pathurl>file:///fictional/example.mp4</pathurl>
+          <duration>18000</duration>
+          <rate><timebase>60</timebase><ntsc>FALSE</ntsc></rate>
+        </file>
+      </clipitem>
+      <clipitem id="clip-2">
+        <rate><timebase>60</timebase><ntsc>FALSE</ntsc></rate>
+        <start>1800</start><end>6300</end><in>2700</in><out>7200</out>
+        <file id="demo-media"/>
+      </clipitem>
+      <clipitem id="clip-3">
+        <rate><timebase>60</timebase><ntsc>FALSE</ntsc></rate>
+        <start>6300</start><end>15300</end><in>9000</in><out>18000</out>
+        <file id="demo-media"/>
+      </clipitem>
+    </track></video></media>
+  </sequence>
+</xmeml>
