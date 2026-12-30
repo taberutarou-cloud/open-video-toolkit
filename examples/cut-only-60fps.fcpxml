@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+<fcpxml version="1.8">
+  <resources>
+    <format id="r1" frameDuration="1/60s" width="1920" height="1080"/>
+    <asset id="r2" name="Fictional example" src="file:///fictional/example.mp4" start="0s" duration="300s" hasVideo="1" format="r1"/>
+  </resources>
+  <library><event><project name="Demonstration">
+    <sequence format="r1" duration="255s" tcStart="0s">
+      <spine>
+        <asset-clip ref="r2" offset="0s" start="0s" duration="30s"/>
+        <asset-clip ref="r2" offset="30s" start="45s" duration="75s"/>
+        <asset-clip ref="r2" offset="105s" start="150s" duration="150s"/>
+      </spine>
+    </sequence>
+  </project></event></library>
+</fcpxml>
