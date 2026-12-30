@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {parseTime,formatTime,parseCuts,mergeCuts,createTimeline,parseChapters,remapChapters,formatChapters,parseSrt,remapSrt,formatSrt} from "../src/timeline.mjs";
+import {parseTime,parseEditTime,validateFrameRate,formatTime,parseCuts,mergeCuts,cutsFromKeptRanges,createTimeline,parseChapters,remapChapters,formatChapters,parseSrt,remapSrt,formatSrt} from "../src/timeline.mjs";
 test("time notation and milliseconds",()=>{
   assert.equal(parseTime("1:23"),83_000);
   assert.equal(parseTime("01:02:03.04"),3_723_040);
@@ -76,4 +76,50 @@ test("SRT validation and empty result",()=>{
   assert.throws(()=>parseSrt("1\n00:00:00,000 --> 00:00:01,000 X1:0\nText"));
   assert.throws(()=>remapSrt([{start:0,end:1001,text:"x"}],createTimeline([],1000)));
   assert.equal(formatSrt(remapSrt([{start:0,end:1000,text:"x"}],createTimeline([[0,1000]])).items),"");
+});
+
+test("integer and rational frame timecode conversions",()=>{
+  assert.equal(parseEditTime("00:00:00:01",{fps:60}),17);
+  assert.equal(parseEditTime("00:00:00:30",{fps:"60"}),500);
+  assert.equal(parseEditTime("01:00:00:00",{fps:"60"}),3_600_000);
+  assert.equal(parseEditTime("01:00:00:00",{fps:"23.976"}),3_603_600);
+  assert.equal(parseEditTime("01:00:00:00",{fps:"30000/1001"}),3_603_600);
+  assert.equal(parseEditTime("00:00:12.345",{fps:"60"}),12_345);
+  assert.throws(()=>parseEditTime("00:00:00:01"));
+  assert.throws(()=>parseEditTime("00:00:00:60",{fps:60}));
+  assert.throws(()=>validateFrameRate("120"));
+});
+test("29.97 and 59.94 drop-frame numbering",()=>{
+  assert.equal(parseEditTime("00:01:00;02",{fps:"29.97"}),60_060);
+  assert.equal(parseEditTime("00:10:00;00",{fps:"29.97"}),599_999);
+  assert.equal(parseEditTime("00:01:00;04",{fps:"59.94"}),60_060);
+  assert.equal(parseEditTime("01:00:00;00",{fps:"59.94"}),3_599_996);
+  for(const tc of ["00:01:00;00","00:01:00;01"])assert.throws(()=>parseEditTime(tc,{fps:"29.97"}));
+  assert.throws(()=>parseEditTime("00:01:00;03",{fps:"59.94"}));
+  assert.throws(()=>parseEditTime("00:01:00;02",{fps:"30"}));
+});
+test("CSV and TSV import with header, quoting, and extra columns",()=>{
+  const csv='\uFEFF"Start","End","label"\r\n"00:00:10:30","00:00:20:00","intro, cut"\r\n00:30,00:40,';
+  assert.deepEqual(parseCuts(csv,{fps:60}),[[10500,20000],[30000,40000]]);
+  assert.deepEqual(parseCuts("開始\t終了\tメモ\n00:00,500\t00:02,250\t"),[[500,2250]]);
+  assert.deepEqual(parseCuts('start,end\n"00:01,250","00:03,500"'),[[1250,3500]]);
+  assert.deepEqual(parseCuts("00:01,250 - 00:03,500"),[[1250,3500]]);
+  assert.throws(()=>parseCuts("start,start,end\n00:10,00:20,00:30"));
+  assert.throws(()=>parseCuts("start,end\n00:01"));
+  assert.throws(()=>parseCuts('start,end\n"00:01,00:02'));
+});
+test("derive removed intervals from unsorted and overlapping retained ranges",()=>{
+  const cuts=cutsFromKeptRanges([[20000,40000],[10000,25000],[50000,60000]],70000);
+  assert.deepEqual(cuts,[[0,10000],[40000,50000],[60000,70000]]);
+  assert.equal(createTimeline(cuts,70000).editedDuration,40000);
+  assert.deepEqual(cutsFromKeptRanges([[0,70000]],70000),[]);
+  assert.throws(()=>cutsFromKeptRanges([[0,100]],null));
+  assert.throws(()=>cutsFromKeptRanges([],100));
+  assert.throws(()=>cutsFromKeptRanges([[50,101]],100));
+});
+test("frame-coded chapter time and millisecond subtitle clipping",()=>{
+  const tl=createTimeline(parseCuts("00:00:01:30 - 00:00:02:00",{fps:60}),5000);
+  const remapped=remapChapters(parseChapters("00:00:00:00 Opening\n00:00:03:00 Detail",{fps:60}),tl);
+  assert.equal(remapped.items[1].time,2500);
+  assert.equal(remapSrt([{start:1400,end:2100,text:"sample"}],tl).items[0].end,1600);
 });
