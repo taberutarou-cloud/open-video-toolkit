@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {spawnSync} from "node:child_process";
 
-test("standalone app logic works with a minimal document stub",()=>{
+test("standalone app logic works with a minimal document stub",async()=>{
   const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
   const nodes=new Map();
   const makeNode=()=>({value:"",textContent:"",style:{},disabled:false,children:[],setAttribute(){},replaceChildren(){this.children=[]},append(x){this.children.push(x)},select(){}});
@@ -26,6 +26,32 @@ test("standalone app logic works with a minimal document stub",()=>{
   get("cuts").oninput();
   assert.match(get("notice").textContent,/Input error/);
   assert.equal(get("save").disabled,true);
+  get("chapterMode").onclick();
+  get("frameSample").onclick();
+  assert.equal(get("fps").value,"60");
+  assert.match(get("summary").textContent,/00:44.500/);
+  assert.match(get("output").value,/02:35 Main event/);
+  get("rangeMode").value="kept";
+  get("rangeMode").onchange();
+  get("source").value="00:00 Intro\n00:25 Still here";
+  get("cuts").value="start,end\n00:00,00:10\n00:20,00:30";
+  get("duration").value="00:40";
+  get("cuts").oninput();
+  assert.equal(get("output").value,"00:00 Intro\n00:15 Still here");
+  assert.equal(get("duration").required,true);
+  get("duration").value="";
+  get("duration").oninput();
+  assert.match(get("notice").textContent,/Original duration is required/);
+  const xml=readFileSync(new URL("../examples/cut-only-60fps.xml",import.meta.url),"utf8");
+  await get("cutsFile").onchange({target:{files:[{name:"test.xml",size:xml.length,text:async()=>xml}]}});
+  assert.equal(get("fps").value,"60");
+  assert.equal(get("duration").value,"05:00.000");
+  assert.match(get("xmlInfo").textContent,/XML imported/);
+  get("source").value="00:00 Opening\n01:15 Arrival";get("source").oninput();
+  assert.equal(get("output").value,"00:00 Opening\n01:00 Arrival");
+  await get("cutsFile").onchange({target:{files:[{name:"bad.xml",size:10,text:async()=>"<bad/>"}]}});
+  assert.equal(get("output").value,"");assert.equal(get("save").disabled,true);
+  assert.match(get("notice").textContent,/XML import failed/);
   get("clear").onclick();
   assert.equal(get("source").value,"");
   assert.equal(get("output").value,"");
@@ -37,4 +63,15 @@ test("CLI writes result and diagnostics to separate streams",()=>{
   assert.equal(result.status,0);
   assert.equal(result.stdout,"00:00 Opening\n01:00 Arrival\n02:35 Main event\n04:00 Ending\n");
   assert.match(result.stderr,/Kept 4; removed 1/);
+});
+
+test("CLI accepts CSV frame-coded retained ranges and rejects missing duration",()=>{
+  const root=new URL("../",import.meta.url);
+  const args=["src/cli.mjs","chapters","examples/chapters.txt","--cuts","examples/kept-60fps.csv","--fps","60","--ranges","kept"];
+  const result=spawnSync(process.execPath,[...args,"--duration","00:05:00:00"],{cwd:root,encoding:"utf8"});
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.stdout,"00:00 Opening\n01:00 Arrival\n02:35 Main event\n04:00 Ending\n");
+  const bad=spawnSync(process.execPath,args,{cwd:root,encoding:"utf8"});
+  assert.notEqual(bad.status,0);
+  assert.match(bad.stderr,/Original duration is required/);
 });
